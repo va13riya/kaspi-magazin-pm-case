@@ -33,8 +33,8 @@
   --kaspi-mint:#6f9a1f;
 
   --card:#ffffff;
-  --code-bg:#12140f;
-  --code-ink:#eef2e6;
+  --code-bg:#141414;
+  --code-ink:#f0f0ec;
   --code-accent:#ffcf6b;
 
   --radius-s:8px;
@@ -50,15 +50,15 @@
 
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
-    --paper:#0f120e;
-    --paper-2:#161a14;
-    --paper-3:#1d221b;
-    --ink:#eef2e9;
-    --ink-soft:#b6bbad;
-    --ink-faint:#7c8076;
-    --line:rgba(238,242,233,.12);
-    --line-strong:rgba(238,242,233,.24);
-    --card:#171b15;
+    --paper:#121212;
+    --paper-2:#1a1a1a;
+    --paper-3:#232323;
+    --ink:#f2f2f0;
+    --ink-soft:#b3b3b0;
+    --ink-faint:#7a7a77;
+    --line:rgba(242,242,240,.12);
+    --line-strong:rgba(242,242,240,.24);
+    --card:#171717;
     --kaspi-red:#ff6b5e;
     --kaspi-red-bright:#ff8579;
     --kaspi-blue:#5aa4ff;
@@ -68,20 +68,20 @@
     --kaspi-green:#4fce85;
     --kaspi-green-bright:#6bdb9c;
     --kaspi-mint:#a7d95a;
-    --code-bg:#0a0c09;
-    --code-ink:#eef2e6;
+    --code-bg:#101010;
+    --code-ink:#f0f0ec;
   }
 }
 :root[data-theme="dark"]{
-  --paper:#0f120e;
-  --paper-2:#161a14;
-  --paper-3:#1d221b;
-  --ink:#eef2e9;
-  --ink-soft:#b6bbad;
-  --ink-faint:#7c8076;
-  --line:rgba(238,242,233,.12);
-  --line-strong:rgba(238,242,233,.24);
-  --card:#171b15;
+  --paper:#121212;
+  --paper-2:#1a1a1a;
+  --paper-3:#232323;
+  --ink:#f2f2f0;
+  --ink-soft:#b3b3b0;
+  --ink-faint:#7a7a77;
+  --line:rgba(242,242,240,.12);
+  --line-strong:rgba(242,242,240,.24);
+  --card:#171717;
   --kaspi-red:#ff6b5e;
   --kaspi-red-bright:#ff8579;
   --kaspi-blue:#5aa4ff;
@@ -91,8 +91,8 @@
   --kaspi-green:#4fce85;
   --kaspi-green-bright:#6bdb9c;
   --kaspi-mint:#a7d95a;
-  --code-bg:#0a0c09;
-  --code-ink:#eef2e6;
+  --code-bg:#101010;
+  --code-ink:#f0f0ec;
 }
 
 *{box-sizing:border-box;}
@@ -777,8 +777,8 @@ details.acc .acc-body b{color:var(--ink);}
    so text/background pairing can't invert when --ink/--paper swap in dark mode */
 .boundaries{
   margin-top:56px;
-  background:#12150f;
-  color:#eef2e6;
+  background:#131313;
+  color:#f0f0ec;
   border-radius:var(--radius-l);
   padding:38px 36px;
 }
@@ -788,9 +788,9 @@ details.acc .acc-body b{color:var(--ink);}
 .boundaries li{
   display:flex; gap:14px;
   font-size:14.5px;
-  color:rgba(238,242,230,.86);
+  color:rgba(240,240,236,.86);
   padding-bottom:16px;
-  border-bottom:1px solid rgba(238,242,230,.16);
+  border-bottom:1px solid rgba(240,240,236,.16);
 }
 .boundaries li:last-child{border-bottom:none; padding-bottom:0;}
 .boundaries li::before{
@@ -799,7 +799,7 @@ details.acc .acc-body b{color:var(--ink);}
   color:#ff8579;
   font-weight:800;
 }
-.boundaries li b{color:#eef2e6; display:block; margin-bottom:2px; font-weight:800;}
+.boundaries li b{color:#f0f0ec; display:block; margin-bottom:2px; font-weight:800;}
 
 /* =========================================================
    DELIVER — prototype embed
@@ -1221,7 +1221,7 @@ footer a{color:var(--ink-soft); text-decoration:underline;}
     <p class="lede">Данные не «нашлись» сами — это результат нескольких неудачных попыток и трезвой оценки, какой источник вообще даёт сигнал.</p>
 
     <p>Первая попытка — отдать сбор отзывов NotebookLM: инструмент не умеет скрапить отзывы с соцсетей. Тупик.</p>
-    <p>Дальше — обычный Google-поиск (<code style="font-family:var(--mono); font-size:.92em; background:var(--paper-2); padding:1px 6px; border-radius:4px;">site:tenchat.ru "Kaspi Магазин"</code> и похожие запросы, с фильтром по периоду). Результатов было мало и нерелевантных — большинство упоминаний про Kaspi как бизнес в целом, не про раздел «Магазин».</p>
+    <p>Дальше — обычный Google-поиск (<code style="font-family:var(--mono); font-size:.92em; background:var(--paper-2); padding:1px 6px; border-radius:4px;">site:threads.net "kaspi" "магазин"</code> и похожие запросы, с фильтром по периоду). Результатов было мало и нерелевантных — большинство упоминаний про Kaspi как бизнес в целом, не про раздел «Магазин».</p>
     <p>Чтобы убедиться, что отзывы вообще существуют в нужном объёме, пошла проверять вручную — открыла площадки глазами. Дальше подключила браузерное расширение Claude (работает с контентом открытой страницы) и попросила его найти отзывы: на Threads — нашёл, на LinkedIn — не нашёл (там в принципе не было релевантных жалоб именно на «Магазин», а не на Kaspi как компанию). Затем Google Play — там расширение успешно отсортировало и вытащило отзывы. После этого App Store: там всего ~12 отзывов на приложение в целом, ни один не про конкретно «Магазин» — источник признан нерелевантным и отброшен.</p>
     <p><strong>Итог:</strong> 18 отзывов из двух источников, где сигнал реально был — Google Play (10) и Threads (8) — за последние 3 месяца.</p>
 
