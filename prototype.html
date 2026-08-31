@@ -1,0 +1,1040 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kaspi.kz «Магазин» — прототип «Прозрачный статус отзыва»</title>
+<style>
+  :root{
+    --red:#e2231a;
+    --green-buy:#2fb35c;
+    --green-mint:#8dc63f;
+    --blue:#0075ff;
+    --blue-light:#e8f2ff;
+    --amber:#f2b705;
+    --black:#1a1a1a;
+    --gray:#8a8a8a;
+    --gray-light:#f2f2f4;
+    --gray-border:#e6e6e9;
+    --white:#ffffff;
+    --danger:#d64545;
+    --danger-bg:#fdecec;
+    --pending-bg:#fff6e0;
+    --pending:#b8860b;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;height:100%;}
+  body{
+    background:#eceef1;
+    font-family:-apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+    color:var(--black);
+    height:100vh;
+    overflow:hidden;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:24px;
+  }
+
+  /* ---------- layout: phone on one side, info panel on the other — pulled together as one compact,
+     centered composition, with free breathing room on the outer edges of the viewport ---------- */
+  .layout{
+    display:flex;
+    flex-direction:row;
+    align-items:center;
+    justify-content:center;
+    gap:40px;
+    max-width:1120px;
+    width:100%;
+    height:100%;
+  }
+  .phone-stage{
+    flex:1 1 0;
+    height:100%;
+    min-height:0;
+    min-width:0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    overflow:hidden;
+  }
+  .phone-fit{
+    position:relative;
+  }
+  .sidebar{
+    flex:0 0 360px;
+    width:360px;
+    max-height:100%;
+    display:flex;
+    flex-direction:column;
+    gap:18px;
+    overflow-y:auto;
+    padding:2px;
+  }
+
+  /* ---------- sidebar: intro / framing text (plain typography, no card — reads as top-level context) ---------- */
+  .sidebar-intro{flex:0 0 auto;}
+  .sidebar-intro .kicker{
+    display:inline-block;
+    font-size:10.5px;
+    font-weight:700;
+    letter-spacing:.06em;
+    text-transform:uppercase;
+    color:var(--red);
+    margin-bottom:8px;
+  }
+  .sidebar-intro h1{
+    font-size:19px;
+    font-weight:700;
+    line-height:1.3;
+    margin:0 0 12px;
+    color:var(--black);
+  }
+  .sidebar-intro p{
+    font-size:13px;
+    line-height:1.55;
+    color:#555;
+    margin:0 0 8px;
+  }
+  .sidebar-intro p:last-child{margin-bottom:0;}
+  .sidebar-intro p b{color:var(--black);font-weight:600;}
+  .sidebar-divider{flex:0 0 auto;height:1px;background:var(--gray-border);}
+
+  /* ---------- responsive: tablet / mobile — stack phone above the info panel, allow page scroll ---------- */
+  @media (max-width:860px){
+    body{
+      height:auto;
+      min-height:100vh;
+      overflow:visible;
+      align-items:flex-start;
+      padding:20px 16px 40px;
+    }
+    .layout{
+      flex-direction:column;
+      height:auto;
+      gap:24px;
+    }
+    .phone-stage{
+      flex:0 0 auto;
+      height:auto;
+      width:100%;
+    }
+    .sidebar{
+      flex:0 0 auto;
+      width:100%;
+      max-width:460px;
+      max-height:none;
+      overflow-y:visible;
+    }
+  }
+
+  /* ---------- phone frame ---------- */
+  .phone{
+    position:absolute;
+    top:0;left:0;
+    width:390px;
+    height:844px;
+    transform-origin:top left;
+    background:#000;
+    border-radius:55px;
+    padding:14px;
+    box-shadow:0 30px 60px rgba(0,0,0,.35), 0 4px 14px rgba(0,0,0,.15);
+  }
+  .phone-screen{
+    position:relative;
+    width:100%;
+    height:100%;
+    background:var(--white);
+    border-radius:42px;
+    overflow:hidden;
+    display:flex;
+    flex-direction:column;
+  }
+  .notch{
+    position:absolute;
+    top:14px;
+    left:50%;
+    transform:translateX(-50%);
+    width:120px;
+    height:28px;
+    background:#000;
+    border-radius:16px;
+    z-index:50;
+  }
+
+  /* status bar */
+  .statusbar{
+    height:47px;
+    flex:0 0 47px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:0 22px 0 26px;
+    font-size:15px;
+    font-weight:600;
+    color:#000;
+    background:var(--white);
+    position:relative;
+    z-index:10;
+  }
+  .statusbar .icons{display:flex;align-items:center;gap:5px;}
+  .statusbar svg{display:block;}
+
+  /* home indicator — floats over content like real iOS, not a flex row (avoids seam/stripe) */
+  .home-indicator{
+    position:absolute;
+    left:0;right:0;bottom:0;
+    height:30px;
+    display:flex;
+    align-items:flex-end;
+    justify-content:center;
+    padding-bottom:8px;
+    pointer-events:none;
+    z-index:60;
+  }
+  .home-indicator::after{
+    content:"";
+    width:134px;
+    height:5px;
+    border-radius:3px;
+    background:#000;
+    opacity:.85;
+  }
+
+  /* screen content area */
+  .screens{
+    flex:1 1 auto;
+    position:relative;
+    overflow:hidden;
+    background:var(--white);
+  }
+  .screen{
+    position:absolute;
+    inset:0;
+    display:none;
+    flex-direction:column;
+    overflow-y:auto;
+    -ms-overflow-style:none;
+    scrollbar-width:none;
+  }
+  .screen::-webkit-scrollbar{display:none;}
+  .screen.active{display:flex;}
+
+  /* nav bar (iOS) — 3-column grid so long back-labels never overlap the centered title */
+  .navbar{
+    flex:0 0 auto;
+    display:grid;
+    grid-template-columns:1fr auto 1fr;
+    align-items:center;
+    padding:12px 12px;
+    border-bottom:1px solid var(--gray-border);
+    background:var(--white);
+  }
+  .navbar .back{
+    grid-column:1;
+    justify-self:start;
+    min-width:0;
+    display:flex;
+    align-items:center;
+    gap:2px;
+    color:var(--blue);
+    font-size:15px;
+    font-weight:400;
+    cursor:pointer;
+    background:none;
+    border:none;
+    padding:4px 4px 4px 0;
+    max-width:100%;
+    overflow:hidden;
+  }
+  .navbar .back span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .navbar .back svg{flex:0 0 auto;width:11px;height:18px;}
+  .navbar .title{
+    grid-column:2;
+    justify-self:center;
+    text-align:center;
+    font-size:17px;
+    font-weight:600;
+    white-space:nowrap;
+  }
+  .navbar .right-slot{grid-column:3;justify-self:end;font-size:15px;color:var(--blue);background:none;border:none;}
+
+  .content{padding:16px 16px 32px;flex:1;}
+
+  /* card generic */
+  .card{
+    background:var(--white);
+    border:1px solid var(--gray-border);
+    border-radius:14px;
+    padding:14px;
+    margin-bottom:12px;
+  }
+
+  /* ---------- SCREEN: orders (Мои заказы) ---------- */
+  .orders-group-label{font-size:12px;color:var(--gray);font-weight:600;text-transform:uppercase;letter-spacing:.03em;margin:4px 0 8px;}
+  .order-card{
+    background:var(--white);border:1px solid var(--gray-border);border-radius:14px;padding:14px;margin-bottom:14px;
+  }
+  .order-status-row{display:flex;align-items:center;gap:10px;margin-bottom:12px;}
+  .order-status-icon{
+    width:26px;height:26px;border-radius:50%;background:var(--green-buy);color:#fff;flex:0 0 26px;
+    display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;
+  }
+  .order-status-text{font-size:14px;font-weight:700;color:#222;}
+  .order-status-date{font-size:12px;color:var(--gray);margin-top:1px;}
+  .order-product-row{display:flex;gap:10px;align-items:center;margin-bottom:14px;}
+  .order-thumb{
+    width:52px;height:52px;border-radius:10px;background:var(--gray-light);flex:0 0 52px;
+    display:flex;align-items:center;justify-content:center;font-size:10px;color:#999;text-align:center;
+  }
+  .order-product-name{font-size:14px;font-weight:500;line-height:1.35;margin-bottom:3px;}
+  .order-seller-name{font-size:12px;color:var(--gray);}
+  .order-actions{display:flex;gap:8px;}
+  .list-row{
+    display:flex;align-items:center;justify-content:space-between;
+    background:var(--white);border:1px solid var(--gray-border);border-radius:14px;
+    padding:14px;margin-bottom:12px;cursor:pointer;
+  }
+  .list-row .lbl{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:500;color:#222;}
+  .list-row .lbl .ic{width:20px;height:20px;color:var(--blue);}
+  .list-row .chev{color:#c4c4c8;font-size:16px;}
+  .list-row .badge-mini{
+    font-size:11px;font-weight:700;color:var(--danger);background:var(--danger-bg);
+    padding:2px 7px;border-radius:10px;margin-left:8px;
+  }
+
+  /* ---------- SCREEN: product ---------- */
+  .product-gallery{
+    background:var(--gray-light);
+    height:220px;
+    border-radius:14px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    color:#b5b5ba;
+    font-size:13px;
+    margin-bottom:14px;
+    position:relative;
+  }
+  .dots{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);display:flex;gap:4px;}
+  .dots span{width:5px;height:5px;border-radius:50%;background:#cfcfd4;}
+  .dots span:first-child{background:#8a8a8a;}
+  .badge-discount{
+    display:inline-block;background:var(--red);color:#fff;font-size:12px;font-weight:700;
+    padding:3px 8px;border-radius:6px;margin-bottom:8px;
+  }
+  .price-row{display:flex;align-items:baseline;gap:8px;margin-bottom:4px;}
+  .price-now{font-size:24px;font-weight:700;color:var(--red);}
+  .price-old{font-size:14px;color:var(--gray);text-decoration:line-through;}
+  .badge-installment{
+    display:inline-block;background:#fff8e0;color:#a67c00;font-size:12px;font-weight:600;
+    padding:4px 9px;border-radius:8px;margin-bottom:10px;
+  }
+  .product-title{font-size:16px;font-weight:500;line-height:1.35;margin-bottom:10px;}
+  .rating-row{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600;margin-bottom:16px;color:#222;}
+  .star{color:var(--red);}
+  .rating-count{color:var(--gray);font-weight:400;font-size:13px;}
+  .section-title{font-size:16px;font-weight:700;margin:6px 0 10px;}
+  .seller-card{
+    display:flex;align-items:center;gap:10px;background:var(--white);
+    border:1px solid var(--gray-border);border-radius:14px;padding:12px;margin-bottom:10px;
+  }
+  .seller-logo{
+    width:44px;height:44px;border-radius:10px;background:var(--gray-light);
+    display:flex;align-items:center;justify-content:center;font-size:11px;color:#999;flex:0 0 44px;
+  }
+  .seller-info{flex:1;min-width:0;}
+  .seller-name{font-size:14px;font-weight:600;margin-bottom:2px;}
+  .seller-rating{display:flex;align-items:center;gap:4px;font-size:13px;color:#555;}
+  .seller-rating .star{color:var(--green-mint);}
+  .btn-select{
+    background:var(--blue);color:#fff;border:none;border-radius:20px;
+    padding:8px 16px;font-size:13px;font-weight:600;flex:0 0 auto;
+  }
+  .btn-primary{
+    display:block;width:100%;text-align:center;background:var(--green-buy);color:#fff;
+    border:none;border-radius:26px;padding:15px;font-size:16px;font-weight:600;margin-top:6px;cursor:pointer;
+  }
+  .btn-outline{
+    display:block;width:100%;text-align:center;background:var(--white);color:var(--blue);
+    border:1.5px solid var(--blue);border-radius:26px;padding:14px;font-size:15px;font-weight:600;margin-top:10px;cursor:pointer;
+  }
+  .btn-chip{
+    display:inline-flex;align-items:center;gap:6px;background:var(--blue-light);color:var(--blue);
+    border:none;border-radius:20px;padding:9px 14px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;
+  }
+  .context-note-inline{
+    font-size:12px;color:var(--gray);line-height:1.5;margin-bottom:18px;
+  }
+
+  /* ---------- SCREEN: review form ---------- */
+  .notice-box{
+    display:flex;gap:10px;background:var(--blue-light);border-radius:12px;padding:12px;margin-bottom:18px;
+  }
+  .notice-box .icon{flex:0 0 20px;color:var(--blue);font-size:16px;}
+  .notice-box p{margin:0;font-size:13px;line-height:1.5;color:#1a4d80;}
+  .form-label{font-size:13px;color:var(--gray);margin-bottom:8px;font-weight:500;}
+  .stars-input{display:flex;gap:8px;margin-bottom:22px;}
+  .stars-input .st{font-size:34px;color:#d9d9dd;cursor:pointer;user-select:none;}
+  .stars-input .st.filled{color:var(--red);}
+  .field-select{
+    display:flex;align-items:center;justify-content:space-between;
+    border-bottom:1px solid var(--gray-border);padding:12px 2px;margin-bottom:6px;
+  }
+  .field-select .lbl{font-size:14px;color:#333;}
+  .field-select .lbl .req{color:var(--red);}
+  .textarea-field{
+    width:100%;min-height:120px;border:1px solid var(--gray-border);border-radius:12px;
+    padding:12px;font-size:15px;font-family:inherit;resize:none;margin-top:10px;margin-bottom:18px;color:#222;
+  }
+  .textarea-field::placeholder{color:#b0b0b5;}
+
+  /* ---------- SCREEN: my reviews list ---------- */
+  .review-item{
+    background:var(--white);border:1px solid var(--gray-border);border-radius:14px;
+    padding:14px;margin-bottom:12px;cursor:default;
+  }
+  .review-item.clickable{cursor:pointer;}
+  .review-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;gap:8px;}
+  .review-product{font-size:14px;font-weight:600;line-height:1.3;}
+  .review-date{font-size:12px;color:var(--gray);margin-top:2px;}
+  .status-badge{
+    flex:0 0 auto;display:flex;align-items:center;gap:5px;font-size:12px;font-weight:700;
+    padding:5px 10px;border-radius:20px;white-space:nowrap;
+  }
+  .status-badge.pending{background:var(--pending-bg);color:var(--pending);}
+  .status-badge.published{background:#e7f7ec;color:#1e8f4e;}
+  .status-badge.rejected{background:var(--danger-bg);color:var(--danger);}
+  .status-dot{width:6px;height:6px;border-radius:50%;}
+  .status-badge.pending .status-dot{background:var(--pending);}
+  .status-badge.published .status-dot{background:#1e8f4e;}
+  .status-badge.rejected .status-dot{background:var(--danger);}
+  .review-stars{color:var(--red);font-size:13px;margin-bottom:6px;}
+  .review-text{font-size:13px;color:#444;line-height:1.45;margin-bottom:8px;}
+  .review-more{font-size:13px;color:var(--blue);font-weight:600;display:flex;align-items:center;gap:3px;}
+
+  /* ---------- SCREEN: rejected detail ---------- */
+  .reason-card{
+    background:var(--danger-bg);border-radius:14px;padding:16px;margin-bottom:16px;
+  }
+  .reason-card .top{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
+  .reason-card .top .ic{
+    width:26px;height:26px;border-radius:50%;background:var(--danger);color:#fff;
+    display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;flex:0 0 26px;
+  }
+  .reason-card .top .lbl{font-size:15px;font-weight:700;color:var(--danger);}
+  .reason-card p{margin:0;font-size:14px;color:#7a2626;line-height:1.5;}
+  .orig-review-label{font-size:12px;color:var(--gray);font-weight:600;text-transform:uppercase;letter-spacing:.03em;margin:18px 0 8px;}
+  .orig-review-box{
+    background:var(--gray-light);border-radius:12px;padding:14px;font-size:14px;color:#333;line-height:1.5;margin-bottom:6px;
+  }
+  .orig-stars{color:var(--red);font-size:13px;margin-bottom:8px;}
+  .btn-danger-outline{
+    display:block;width:100%;text-align:center;background:var(--white);color:var(--danger);
+    border:1.5px solid var(--danger);border-radius:26px;padding:14px;font-size:16px;font-weight:600;margin-top:22px;cursor:pointer;
+  }
+
+  /* ---------- SCREEN: appeal form ---------- */
+  .quote-box{
+    background:var(--gray-light);border-radius:12px;padding:12px 14px;font-size:13px;color:#555;line-height:1.5;margin-bottom:20px;
+  }
+  .quote-box b{color:#333;}
+
+  /* ---------- SCREEN: appeal status ---------- */
+  .status-hero{
+    display:flex;flex-direction:column;align-items:center;text-align:center;padding:32px 20px 20px;
+  }
+  .status-hero .circle{
+    width:72px;height:72px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    font-size:32px;margin-bottom:18px;
+  }
+  .status-hero.pending .circle{background:var(--pending-bg);color:var(--pending);}
+  .status-hero.approved .circle{background:#e7f7ec;color:#1e8f4e;}
+  .status-hero.declined .circle{background:var(--danger-bg);color:var(--danger);}
+  .status-hero h2{font-size:19px;margin:0 0 8px;}
+  .status-hero p{font-size:14px;color:#666;line-height:1.5;margin:0;max-width:280px;}
+  .timeline{padding:0 22px;margin-top:6px;margin-bottom:28px;}
+  .tl-item{display:flex;gap:12px;padding-bottom:22px;position:relative;}
+  .tl-item:last-child{padding-bottom:0;}
+  .tl-item::before{
+    content:"";position:absolute;left:8px;top:20px;bottom:0;width:2px;background:var(--gray-border);
+  }
+  .tl-item:last-child::before{display:none;}
+  .tl-dot{
+    width:18px;height:18px;border-radius:50%;flex:0 0 18px;display:flex;align-items:center;justify-content:center;
+    font-size:10px;color:#fff;font-weight:700;z-index:1;
+  }
+  .tl-dot.done{background:#1e8f4e;}
+  .tl-dot.current{background:var(--pending);}
+  .tl-dot.future{background:#d9d9dd;}
+  .tl-body .tl-title{font-size:14px;font-weight:600;margin-bottom:2px;}
+  .tl-body .tl-sub{font-size:12px;color:var(--gray);}
+
+  .result-banner{
+    display:flex;align-items:center;gap:10px;background:#e7f7ec;border-radius:12px;padding:12px 14px;margin:24px 16px 16px;font-size:13px;color:#1e6b3a;
+  }
+  .result-banner.declined{background:var(--danger-bg);color:#7a2626;}
+
+  /* in-app notification banner (screen review -> my reviews bridge) */
+  .toast-banner{
+    position:absolute;
+    top:56px;
+    left:10px;right:10px;
+    background:rgba(28,28,30,.92);
+    color:#fff;
+    border-radius:16px;
+    padding:12px 14px;
+    display:flex;
+    gap:10px;
+    align-items:flex-start;
+    z-index:100;
+    box-shadow:0 8px 24px rgba(0,0,0,.25);
+    opacity:0;
+    transform:translateY(-14px);
+    pointer-events:none;
+    transition:opacity .35s ease, transform .35s ease;
+  }
+  .toast-banner.show{opacity:1;transform:translateY(0);pointer-events:auto;}
+  .toast-banner .ic{
+    width:26px;height:26px;border-radius:7px;background:var(--red);flex:0 0 26px;
+    display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;
+  }
+  .toast-banner .tx b{display:block;font-size:13px;margin-bottom:2px;}
+  .toast-banner .tx span{font-size:12px;color:#d8d8db;line-height:1.4;}
+
+  /* tab bar */
+  .tabbar{
+    display:flex;border-top:1px solid var(--gray-border);background:var(--white);flex:0 0 auto;padding:6px 0 16px;
+  }
+  .tab{
+    flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;color:#9a9a9e;padding:4px 0;
+    background:none;border:none;font-family:inherit;cursor:pointer;
+  }
+  .tab.active{color:var(--red);}
+  .tab.disabled{opacity:.45;cursor:default;}
+  .tab svg{width:22px;height:22px;}
+
+  /* ---------- "current screen" panel — closest to the phone, highest-priority annotation ---------- */
+  .context-panel{
+    flex:0 0 auto;
+    width:100%;
+    background:var(--white);
+    border:1px solid var(--gray-border);
+    border-radius:14px;
+    padding:16px 18px;
+  }
+  .context-panel .eyebrow{
+    font-size:10.5px;font-weight:700;color:var(--gray);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;
+  }
+  .context-panel .crumb{
+    font-size:14px;font-weight:600;color:#a8a8ac;line-height:1.4;margin-bottom:10px;
+  }
+  .context-panel .crumb .current{color:var(--black);}
+  .context-panel .note{
+    font-size:13px;line-height:1.55;color:#555;
+  }
+  .context-panel .note b{color:var(--black);font-weight:600;}
+
+  /* controls (sidebar) */
+  .controls{
+    flex:0 0 auto;
+    width:100%;
+    background:var(--white);
+    border:1px solid var(--gray-border);
+    border-radius:14px;
+    padding:12px;
+  }
+  .controls .controls-label{font-size:10.5px;font-weight:700;color:var(--gray);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;}
+  .controls-row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;}
+  .controls-row + .controls-label{margin-top:14px;}
+  .goto-btn{
+    font-size:12px;padding:7px 12px;border-radius:20px;border:1px solid var(--gray-border);
+    background:var(--gray-light);color:#444;cursor:pointer;font-weight:500;
+  }
+  .goto-btn.active{background:var(--black);color:#fff;border-color:var(--black);}
+  .sim-btn{
+    font-size:12px;font-weight:600;padding:7px 14px;border-radius:20px;
+    border:1px solid var(--gray-border);background:#fff;color:#555;cursor:pointer;
+  }
+  .sim-btn.active{background:var(--pending);color:#fff;border-color:var(--pending);}
+  .sim-btn.active[data-state="approved"]{background:#1e8f4e;border-color:#1e8f4e;}
+  .sim-btn.active[data-state="declined"]{background:var(--danger);border-color:var(--danger);}
+  .hint{flex:0 0 auto;font-size:11px;color:#999;line-height:1.5;}
+</style>
+</head>
+<body>
+
+<div class="layout">
+<div class="phone-stage">
+<div class="phone-fit" id="phoneFit">
+  <div class="phone" id="phoneEl">
+    <div class="phone-screen">
+      <div class="notch"></div>
+
+      <!-- STATUS BAR (static) -->
+      <div class="statusbar">
+        <span>9:41</span>
+        <div class="icons">
+          <svg width="18" height="12" viewBox="0 0 18 12" fill="none"><rect x="0" y="7" width="3" height="5" rx="0.5" fill="#000"/><rect x="4.5" y="5" width="3" height="7" rx="0.5" fill="#000"/><rect x="9" y="3" width="3" height="9" rx="0.5" fill="#000"/><rect x="13.5" y="0" width="3" height="12" rx="0.5" fill="#000"/></svg>
+          <svg width="16" height="12" viewBox="0 0 16 12" fill="none"><path d="M8 10.5C8.6 10.5 9.1 10.05 9.1 9.5C9.1 8.95 8.6 8.5 8 8.5C7.4 8.5 6.9 8.95 6.9 9.5C6.9 10.05 7.4 10.5 8 10.5Z" fill="#000"/><path d="M5.3 7.4C6 6.75 6.95 6.35 8 6.35C9.05 6.35 10 6.75 10.7 7.4" stroke="#000" stroke-width="1.1" stroke-linecap="round"/><path d="M2.8 4.9C4.1 3.65 5.95 2.9 8 2.9C10.05 2.9 11.9 3.65 13.2 4.9" stroke="#000" stroke-width="1.1" stroke-linecap="round"/></svg>
+          <svg width="25" height="12" viewBox="0 0 25 12" fill="none"><rect x="0.5" y="0.5" width="21" height="11" rx="2.5" stroke="#000"/><rect x="2" y="2" width="18" height="8" rx="1.2" fill="#000"/><rect x="22.5" y="4" width="1.7" height="4" rx="0.8" fill="#000"/></svg>
+        </div>
+      </div>
+
+      <!-- SCREENS -->
+      <div class="screens">
+
+        <!-- SCREEN: ORDERS (root, tab «Мои заказы») — entry point into the review flow -->
+        <div class="screen active" id="screen-orders">
+          <div class="navbar">
+            <span class="title">Мои заказы</span>
+          </div>
+          <div class="content">
+            <div class="orders-group-label">Доставлен</div>
+            <div class="order-card">
+              <div class="order-status-row">
+                <div class="order-status-icon">✓</div>
+                <div>
+                  <div class="order-status-text">Выдан</div>
+                  <div class="order-status-date">28 августа 2026</div>
+                </div>
+              </div>
+              <div class="order-product-row">
+                <div class="order-thumb">Фото</div>
+                <div>
+                  <div class="order-product-name">Смартфон Xiaomi Redmi Note 13 Pro 8/256GB</div>
+                  <div class="order-seller-name">Продавец: Mi Zone</div>
+                </div>
+              </div>
+              <div class="order-actions">
+                <button class="btn-chip" onclick="goTo('review')">Оставить отзыв о продавце</button>
+              </div>
+            </div>
+
+            <div class="orders-group-label">Отзывы</div>
+            <div class="list-row" onclick="goTo('myreviews')">
+              <span class="lbl">
+                <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 17.3l-5.4 3 1-6-4.6-4.2 6.2-.6L12 3.5l2.8 5.9 6.2.6-4.6 4.2 1 6z"/></svg>
+                Мои отзывы
+              </span>
+              <span><span class="badge-mini">1 отклонён</span><span class="chev">›</span></span>
+            </div>
+          </div>
+          <div class="tabbar">
+            <button class="tab" onclick="goTo('product')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 9.5L12 3l9 6.5V21a1 1 0 01-1 1H4a1 1 0 01-1-1V9.5z"/></svg>Магазин
+            </button>
+            <button class="tab disabled" title="Вне рамок этого прототипа">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 21s-7.5-4.6-10-9.3C.5 8 2 4.5 5.5 4c2-.3 3.7.7 6.5 3.5C14.8 4.7 16.5 3.7 18.5 4c3.5.5 5 4 3.5 7.7C19.5 16.4 12 21 12 21z"/></svg>Избранное
+            </button>
+            <button class="tab disabled" title="Вне рамок этого прототипа">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 4h2l2.4 12.4a2 2 0 002 1.6h8.6a2 2 0 002-1.6L21 8H6"/></svg>Корзина
+            </button>
+            <button class="tab active" onclick="goTo('orders')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="4" width="16" height="17" rx="2"/><path d="M8 9h8M8 13h8M8 17h4"/></svg>Мои заказы
+            </button>
+            <button class="tab disabled" title="Вне рамок этого прототипа">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>Kasper
+            </button>
+          </div>
+        </div>
+
+        <!-- SCREEN: PRODUCT CARD (root, tab «Магазин») — as-is context -->
+        <div class="screen" id="screen-product">
+          <div class="navbar">
+            <span class="title">Товар</span>
+          </div>
+          <div class="content">
+            <div class="product-gallery">Фото товара
+              <div class="dots"><span></span><span></span><span></span></div>
+            </div>
+
+            <span class="badge-discount">-32%</span>
+            <div class="price-row">
+              <span class="price-now">54 990 ₸</span>
+              <span class="price-old">80 900 ₸</span>
+            </div>
+            <span class="badge-installment">В рассрочку 5 416 ₸ ×24</span>
+            <div class="product-title">Смартфон Xiaomi Redmi Note 13 Pro 8/256GB, тёмно-синий</div>
+            <div class="rating-row"><span class="star">★</span> 4.8 <span class="rating-count">(1 204 оценки)</span> ›</div>
+
+            <div class="section-title">Продавцы</div>
+            <div class="seller-card">
+              <div class="seller-logo">Mi Zone</div>
+              <div class="seller-info">
+                <div class="seller-name">Mi Zone</div>
+                <div class="seller-rating"><span class="star">★</span> 4.6 <span style="color:var(--gray)">(358 отзывов)</span></div>
+              </div>
+              <button class="btn-select">Выбрать</button>
+            </div>
+            <div class="context-note-inline">Отзыв о продавце можно оставить после покупки — в разделе «Мои заказы» у выданного заказа.</div>
+          </div>
+          <div class="tabbar">
+            <button class="tab active" onclick="goTo('product')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 9.5L12 3l9 6.5V21a1 1 0 01-1 1H4a1 1 0 01-1-1V9.5z"/></svg>Магазин
+            </button>
+            <button class="tab disabled" title="Вне рамок этого прототипа">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 21s-7.5-4.6-10-9.3C.5 8 2 4.5 5.5 4c2-.3 3.7.7 6.5 3.5C14.8 4.7 16.5 3.7 18.5 4c3.5.5 5 4 3.5 7.7C19.5 16.4 12 21 12 21z"/></svg>Избранное
+            </button>
+            <button class="tab disabled" title="Вне рамок этого прототипа">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 4h2l2.4 12.4a2 2 0 002 1.6h8.6a2 2 0 002-1.6L21 8H6"/></svg>Корзина
+            </button>
+            <button class="tab" onclick="goTo('orders')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="4" width="16" height="17" rx="2"/><path d="M8 9h8M8 13h8M8 17h4"/></svg>Мои заказы
+            </button>
+            <button class="tab disabled" title="Вне рамок этого прототипа">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>Kasper
+            </button>
+          </div>
+        </div>
+
+        <!-- SCREEN: REVIEW FORM (pushed from «Мои заказы») -->
+        <div class="screen" id="screen-review">
+          <div class="navbar">
+            <button class="back" onclick="goTo('orders')"><svg viewBox="0 0 11 18" fill="none"><path d="M10 1L2 9L10 17" stroke="#0075ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Мои заказы</span></button>
+            <span class="title">Отзыв о продавце</span>
+          </div>
+          <div class="content">
+            <div class="notice-box">
+              <span class="icon">ⓘ</span>
+              <p>Отзыв пройдёт проверку модератором. Статус и результат вы увидите в разделе «Мои отзывы».</p>
+            </div>
+
+            <div class="form-label">Оценка продавца</div>
+            <div class="stars-input" id="starsInput">
+              <span class="st filled" data-v="1">★</span>
+              <span class="st filled" data-v="2">★</span>
+              <span class="st" data-v="3">★</span>
+              <span class="st" data-v="4">★</span>
+              <span class="st" data-v="5">★</span>
+            </div>
+
+            <div class="form-label">Текст отзыва <span style="color:var(--red)">*</span></div>
+            <textarea class="textarea-field" placeholder="Расскажите, что понравилось или не понравилось в работе продавца">Продавец долго отвечал, товар пришёл с опозданием на неделю, никто не предупредил заранее.</textarea>
+
+            <button class="btn-primary" onclick="submitReview()">Отправить отзыв</button>
+          </div>
+          <div class="toast-banner" id="toast">
+            <div class="ic">!</div>
+            <div class="tx"><b>Статус отзыва изменился</b><span>Ваш отзыв о продавце Mi Zone: «Отклонён». Нажмите, чтобы посмотреть причину.</span></div>
+          </div>
+        </div>
+
+        <!-- SCREEN: MY REVIEWS LIST (pushed from «Мои заказы») -->
+        <div class="screen" id="screen-myreviews">
+          <div class="navbar">
+            <button class="back" onclick="goTo('orders')"><svg viewBox="0 0 11 18" fill="none"><path d="M10 1L2 9L10 17" stroke="#0075ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Мои заказы</span></button>
+            <span class="title">Мои отзывы</span>
+          </div>
+          <div class="content">
+
+            <div class="review-item">
+              <div class="review-top">
+                <div><div class="review-product">Mi Zone — Xiaomi Redmi Note 13 Pro</div><div class="review-date">31 августа 2026</div></div>
+                <span class="status-badge pending"><span class="status-dot"></span>На проверке</span>
+              </div>
+              <div class="review-stars">★★☆☆☆</div>
+              <div class="review-text">Продавец долго отвечал, товар пришёл с опозданием на неделю, никто не предупредил заранее.</div>
+            </div>
+
+            <div class="review-item">
+              <div class="review-top">
+                <div><div class="review-product">Athleticfuel_kz — Протеин Whey Gold 900г</div><div class="review-date">24 августа 2026</div></div>
+                <span class="status-badge published"><span class="status-dot"></span>Опубликован</span>
+              </div>
+              <div class="review-stars" id="review3stars">★★★★★</div>
+              <div class="review-text">Отличный продавец, быстрая доставка, всё как в описании. Рекомендую!</div>
+            </div>
+
+            <div class="review-item clickable" id="rejectedItem" onclick="goTo('rejected')">
+              <div class="review-top">
+                <div><div class="review-product">EuroMebel — Стол письменный «Норд»</div><div class="review-date">18 августа 2026</div></div>
+                <span class="status-badge rejected" id="rejectedBadge"><span class="status-dot"></span>Отклонён</span>
+              </div>
+              <div class="review-stars">★☆☆☆☆</div>
+              <div class="review-text">Стол пришёл повреждённым, продавец игнорирует сообщения третий день, полное разочарование.</div>
+              <div class="review-more" id="rejectedMoreLink">Подробнее ›</div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- SCREEN: REJECTED DETAIL (pushed from «Мои отзывы») -->
+        <div class="screen" id="screen-rejected">
+          <div class="navbar">
+            <button class="back" onclick="goTo('myreviews')"><svg viewBox="0 0 11 18" fill="none"><path d="M10 1L2 9L10 17" stroke="#0075ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Мои отзывы</span></button>
+            <span class="title">Отзыв отклонён</span>
+          </div>
+          <div class="content">
+            <div class="reason-card">
+              <div class="top"><span class="ic">!</span><span class="lbl">Причина отклонения</span></div>
+              <p>Отзыв содержит слова, похожие на оскорбление продавца. Мы автоматически скрываем такие отзывы, чтобы соблюдать правила платформы.</p>
+            </div>
+
+            <div class="orig-review-label">Ваш отзыв</div>
+            <div class="orig-stars">★☆☆☆☆</div>
+            <div class="orig-review-box">«Стол пришёл повреждённым, продавец игнорирует сообщения третий день, полное разочарование.»</div>
+
+            <button class="btn-danger-outline" onclick="goTo('appeal')">Оспорить решение</button>
+          </div>
+        </div>
+
+        <!-- SCREEN: APPEAL FORM (pushed from «Отзыв отклонён») -->
+        <div class="screen" id="screen-appeal">
+          <div class="navbar">
+            <button class="back" onclick="goTo('rejected')"><svg viewBox="0 0 11 18" fill="none"><path d="M10 1L2 9L10 17" stroke="#0075ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Причина</span></button>
+            <span class="title">Апелляция</span>
+          </div>
+          <div class="content">
+            <div class="quote-box"><b>Причина отклонения:</b> отзыв содержит слова, похожие на оскорбление продавца.</div>
+
+            <div class="form-label">Коротко поясните ситуацию <span style="color:var(--red)">*</span></div>
+            <textarea class="textarea-field" placeholder="Например: я не оскорблял продавца, а описывал факт повреждения товара">Я не оскорблял продавца — просто описал, что стол пришёл повреждённым и на сообщения никто не отвечает. Это не ругательства, а факт.</textarea>
+
+            <button class="btn-primary" onclick="submitAppeal()">Отправить апелляцию</button>
+          </div>
+        </div>
+
+        <!-- SCREEN: APPEAL STATUS (pushed from «Апелляция») -->
+        <div class="screen" id="screen-appealstatus">
+          <div class="navbar">
+            <button class="back" onclick="goTo('myreviews')"><svg viewBox="0 0 11 18" fill="none"><path d="M10 1L2 9L10 17" stroke="#0075ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Мои отзывы</span></button>
+            <span class="title">Статус апелляции</span>
+          </div>
+          <div class="content" style="padding-left:0;padding-right:0;">
+
+            <div class="status-hero pending" id="appealHero">
+              <div class="circle" id="appealCircleIcon">⏳</div>
+              <h2 id="appealTitle">Апелляция на рассмотрении</h2>
+              <p id="appealSubtitle">Модератор рассматривает вашу заявку. Обычно это занимает до 24 часов — мы сообщим о решении.</p>
+            </div>
+
+            <div class="timeline">
+              <div class="tl-item">
+                <div class="tl-dot done">✓</div>
+                <div class="tl-body"><div class="tl-title">Заявка отправлена</div><div class="tl-sub">31 августа, 14:02</div></div>
+              </div>
+              <div class="tl-item" id="tl-review">
+                <div class="tl-dot current" id="tl-review-dot">●</div>
+                <div class="tl-body"><div class="tl-title" id="tl-review-title">На рассмотрении у модератора</div><div class="tl-sub" id="tl-review-sub">Обычно до 24 часов</div></div>
+              </div>
+              <div class="tl-item">
+                <div class="tl-dot future" id="tl-final-dot">3</div>
+                <div class="tl-body"><div class="tl-title" id="tl-final-title">Решение по апелляции</div><div class="tl-sub" id="tl-final-sub">Появится здесь</div></div>
+              </div>
+            </div>
+
+            <div class="result-banner" id="resultBanner" style="display:none;"></div>
+          </div>
+        </div>
+
+      </div>
+      </div>
+
+      <!-- HOME INDICATOR (static, floats over content) -->
+      <div class="home-indicator"></div>
+    </div>
+  </div>
+</div>
+
+<div class="sidebar">
+  <div class="sidebar-intro">
+    <span class="kicker">Kaspi.kz «Магазин» — прототип</span>
+    <h1>Прозрачный статус отзыва</h1>
+    <p><b>Проблема:</b> пользователь оставляет негативный отзыв о продавце, но не видит, опубликован ли он, отклонён или на модерации — теряет доверие к системе рейтингов Kaspi.</p>
+    <p><b>Что показывает прототип:</b> флоу от написания отзыва до статуса «На проверке / Опубликован / Отклонён» в «Моих отзывах», причины отклонения и апелляции с финальным решением модератора.</p>
+  </div>
+
+  <div class="sidebar-divider"></div>
+
+  <div class="context-panel">
+    <div class="eyebrow">Текущий экран</div>
+    <div class="crumb" id="crumb">Мои заказы</div>
+    <div class="note" id="contextNote">Корневой раздел — точка входа: у выданного заказа появляется кнопка «Оставить отзыв о продавце», а строка «Мои отзывы» ведёт к статусам уже оставленных отзывов.</div>
+  </div>
+
+  <div class="controls">
+    <div class="controls-label">Экраны прототипа</div>
+    <div class="controls-row">
+      <button class="goto-btn active" data-n="orders" onclick="goTo('orders')">Мои заказы</button>
+      <button class="goto-btn" data-n="product" onclick="goTo('product')">Товар</button>
+      <button class="goto-btn" data-n="review" onclick="goTo('review')">Отзыв</button>
+      <button class="goto-btn" data-n="myreviews" onclick="goTo('myreviews')">Мои отзывы</button>
+      <button class="goto-btn" data-n="rejected" onclick="goTo('rejected')">Отклонён</button>
+      <button class="goto-btn" data-n="appeal" onclick="goTo('appeal')">Апелляция</button>
+      <button class="goto-btn" data-n="appealstatus" onclick="goTo('appealstatus')">Статус апелляции</button>
+    </div>
+    <div class="controls-label">Симулировать решение по апелляции</div>
+    <div class="controls-row">
+      <button class="sim-btn active" data-state="pending" id="simPending" onclick="setAppeal('pending')">На рассмотрении</button>
+      <button class="sim-btn" data-state="approved" id="simApproved" onclick="setAppeal('approved')">Одобрена</button>
+      <button class="sim-btn" data-state="declined" id="simDeclined" onclick="setAppeal('declined')">Отклонена</button>
+    </div>
+  </div>
+  <div class="hint">Блок выше — где вы сейчас находитесь и какую проблему решает экран. Кнопки — быстрый переход между экранами и симуляция решения модератора (не является частью UI приложения).</div>
+</div>
+</div>
+
+<script>
+  let appealState = 'pending'; // pending | approved | declined
+  let reviewSubmitted = false;
+
+  const screenMeta = {
+    orders:{crumb:'Мои заказы', note:'Корневой раздел — точка входа: у выданного заказа появляется кнопка «Оставить отзыв о продавце», а строка «Мои отзывы» ведёт к статусам уже оставленных отзывов.'},
+    product:{crumb:'Магазин', note:'Контекст: это тот же продавец (Mi Zone), о котором пользователь оставит отзыв — после покупки, из раздела «Мои заказы».'},
+    review:{crumb:'Мои заказы › Отзыв о продавце', note:'Проблема «тишина после отзыва»: отзыв не исчезает бесследно — пользователь заранее предупреждён, что решение будет видно в статусе.'},
+    myreviews:{crumb:'Мои заказы › Мои отзывы', note:'Решение проблемы: пользователь всегда видит статус своего отзыва — «На проверке» / «Опубликован» / «Отклонён» — вместо неизвестности.'},
+    rejected:{crumb:'Мои заказы › Мои отзывы › Отклонён', note:'Решение проблемы «непонятная причина»: понятная человеку формулировка вместо технического кода правила, плюс прямая кнопка «Оспорить».'},
+    appeal:{crumb:'Мои заказы › Мои отзывы › Отклонён › Апелляция', note:'Решение проблемы «нет способа оспорить»: короткая форма — без многошаговых экранов — сразу отправляет заявку модератору.'},
+    appealstatus:{crumb:'Мои заказы › Мои отзывы › Статус апелляции', note:'Финальное звено решения: пользователь видит весь цикл рассмотрения, и что решение модератора меняет статус отзыва в «Мои отзывы».'}
+  };
+
+  function goTo(n){
+    document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+    document.getElementById('screen-'+n).classList.add('active');
+    document.querySelectorAll('.goto-btn').forEach(b=>b.classList.toggle('active', b.dataset.n === n));
+    const meta = screenMeta[n];
+    if(meta){
+      const parts = meta.crumb.split('›').map(s=>s.trim());
+      const last = parts.pop();
+      document.getElementById('crumb').innerHTML = (parts.length ? parts.join(' › ') + ' › ' : '') + '<span class="current">' + last + '</span>';
+      document.getElementById('contextNote').textContent = meta.note;
+    }
+  }
+
+  // stars input on review screen
+  const starsEls = document.querySelectorAll('#starsInput .st');
+  starsEls.forEach(el=>{
+    el.addEventListener('click', ()=>{
+      const v = parseInt(el.dataset.v);
+      starsEls.forEach(s=> s.classList.toggle('filled', parseInt(s.dataset.v) <= v));
+    });
+  });
+
+  function submitReview(){
+    if(reviewSubmitted) { goTo('myreviews'); return; }
+    reviewSubmitted = true;
+    const toast = document.getElementById('toast');
+    toast.classList.add('show');
+    setTimeout(()=>{ toast.classList.remove('show'); }, 2600);
+  }
+  document.getElementById('toast').addEventListener('click', ()=>{
+    document.getElementById('toast').classList.remove('show');
+    goTo('myreviews');
+  });
+
+  function submitAppeal(){
+    appealState = 'pending';
+    renderAppeal();
+    goTo('appealstatus');
+  }
+
+  function setAppeal(state){
+    appealState = state;
+    renderAppeal();
+    document.querySelectorAll('.sim-btn').forEach(b=>b.classList.remove('active'));
+    document.getElementById('sim'+state.charAt(0).toUpperCase()+state.slice(1)).classList.add('active');
+    syncReviewsListWithAppeal();
+  }
+
+  function renderAppeal(){
+    const hero = document.getElementById('appealHero');
+    const icon = document.getElementById('appealCircleIcon');
+    const title = document.getElementById('appealTitle');
+    const sub = document.getElementById('appealSubtitle');
+    const banner = document.getElementById('resultBanner');
+    const dotReview = document.getElementById('tl-review-dot');
+    const titleReview = document.getElementById('tl-review-title');
+    const subReview = document.getElementById('tl-review-sub');
+    const dotFinal = document.getElementById('tl-final-dot');
+    const titleFinal = document.getElementById('tl-final-title');
+    const subFinal = document.getElementById('tl-final-sub');
+
+    hero.className = 'status-hero ' + appealState;
+    dotFinal.style.background = '';
+
+    if(appealState === 'pending'){
+      icon.textContent = '⏳';
+      title.textContent = 'Апелляция на рассмотрении';
+      sub.textContent = 'Модератор рассматривает вашу заявку. Обычно это занимает до 24 часов — мы сообщим о решении.';
+      dotReview.className = 'tl-dot current'; dotReview.textContent = '●';
+      titleReview.textContent = 'На рассмотрении у модератора';
+      subReview.textContent = 'Обычно до 24 часов';
+      dotFinal.className = 'tl-dot future'; dotFinal.textContent = '3';
+      titleFinal.textContent = 'Решение по апелляции';
+      subFinal.textContent = 'Появится здесь';
+      banner.style.display = 'none';
+    } else if(appealState === 'approved'){
+      icon.textContent = '✓';
+      title.textContent = 'Апелляция одобрена';
+      sub.textContent = 'Модератор пересмотрел решение. Ваш отзыв снова опубликован и виден в «Моих отзывах».';
+      dotReview.className = 'tl-dot done'; dotReview.textContent = '✓';
+      titleReview.textContent = 'Рассмотрена модератором';
+      subReview.textContent = '31 августа, 16:40';
+      dotFinal.className = 'tl-dot done'; dotFinal.textContent = '✓';
+      titleFinal.textContent = 'Апелляция одобрена';
+      subFinal.textContent = 'Отзыв возвращён в статус «Опубликован»';
+      banner.style.display = 'flex';
+      banner.className = 'result-banner';
+      banner.innerHTML = '<span>✓</span><span>Отзыв о продавце EuroMebel снова опубликован — проверьте статус в «Моих отзывах».</span>';
+    } else {
+      icon.textContent = '✕';
+      title.textContent = 'Апелляция отклонена';
+      sub.textContent = 'Модератор подтвердил первоначальное решение. Отзыв остаётся скрытым.';
+      dotReview.className = 'tl-dot done'; dotReview.textContent = '✓';
+      titleReview.textContent = 'Рассмотрена модератором';
+      subReview.textContent = '31 августа, 16:40';
+      dotFinal.className = 'tl-dot future'; dotFinal.style.background = 'var(--danger)'; dotFinal.textContent = '✕';
+      titleFinal.textContent = 'Апелляция отклонена';
+      subFinal.textContent = 'Решение о скрытии отзыва подтверждено';
+      banner.style.display = 'flex';
+      banner.className = 'result-banner declined';
+      banner.innerHTML = '<span>✕</span><span>Решение по отзыву о продавце EuroMebel остаётся в силе — отзыв не публикуется.</span>';
+    }
+  }
+
+  function syncReviewsListWithAppeal(){
+    const badge = document.getElementById('rejectedBadge');
+    const moreLink = document.getElementById('rejectedMoreLink');
+    const item = document.getElementById('rejectedItem');
+    if(appealState === 'approved'){
+      badge.className = 'status-badge published';
+      badge.innerHTML = '<span class="status-dot"></span>Опубликован';
+      moreLink.style.display = 'none';
+      item.onclick = null;
+      item.classList.remove('clickable');
+    } else {
+      badge.className = 'status-badge rejected';
+      badge.innerHTML = '<span class="status-dot"></span>Отклонён';
+      moreLink.style.display = 'flex';
+      item.onclick = ()=>goTo('rejected');
+      item.classList.add('clickable');
+    }
+  }
+
+  renderAppeal();
+
+  // scale the phone mockup to fit its column — height-constrained on desktop (no page scroll),
+  // width-constrained on tablet/mobile (page scrolls naturally instead)
+  function fitPhone(){
+    const stage = document.querySelector('.phone-stage');
+    const fit = document.getElementById('phoneFit');
+    const baseW = 390, baseH = 844;
+    const isDesktop = window.innerWidth > 860;
+    const availW = stage.clientWidth;
+    let scale;
+    if(isDesktop){
+      const availH = stage.clientHeight;
+      scale = Math.min(availH / baseH, availW / baseW, 1.15);
+    } else {
+      scale = Math.min(availW / baseW, 1);
+    }
+    fit.style.width = (baseW * scale) + 'px';
+    fit.style.height = (baseH * scale) + 'px';
+    document.getElementById('phoneEl').style.transform = 'scale(' + scale + ')';
+  }
+  window.addEventListener('resize', fitPhone);
+  fitPhone();
+</script>
+</body>
+</html>
